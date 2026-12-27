@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load static %}
+{% block content %}
+<main class="home d-flex flex-column align-items-center justify-content-center min-vh-100 p-3">
+  {% csrf_token %}
+  <section id="start" class="view w-100 start-box text-center">
+    <h1 class="display-2 fw-bolder gradient-text">SkillLens+</h1>
+    <p class="lead mb-4">Get your AI-powered technique score, a personalized training plan, and an injury risk assessment. Just upload a video or use your webcam to start.</p>
+    <div class="panel p-4">
+      <h2 class="h4 fw-bold mb-3">Get Started</h2>
+      <label class="form-label" for="id_sport">Select Your Sport</label>
+      <select id="id_sport" name="sport" class="form-select form-select-lg mb-3" form="profile">
+        {% for value, label in form.fields.sport.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <div class="d-grid gap-3">
+        <button id="upload" class="btn btn-primary btn-lg">Upload Video</button>
+        <input id="file" type="file" accept="video/*" hidden>
+        <button id="record" class="btn btn-teal btn-lg">Record with Webcam</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="recorder" class="view d-none panel p-4 w-100 wide">
+    <h2 class="fw-bold gradient-text text-center">Record Your Performance</h2>
+    <p id="camera-error" class="alert alert-danger d-none" role="alert"></p>
+    <div class="ratio ratio-16x9 bg-black rounded mb-3"><video id="camera" autoplay muted playsinline></video></div>
+    <p id="timer" class="text-center fs-4 text-danger d-none">00:00</p>
+    <div class="d-flex gap-3">
+      <button id="cancel" class="btn btn-secondary btn-lg flex-fill">Cancel</button>
+      <button id="toggle" class="btn btn-danger btn-lg flex-fill" disabled>Start Recording</button>
+    </div>
+    <p class="small text-secondary text-center mt-3 mb-0">Record for at least 10 seconds with your whole body visible.</p>
+  </section>
+
+  <section id="details" class="view d-none panel p-4 w-100 wide">
+    <h2 class="fw-bold gradient-text text-center">Physical Fitness Assessment</h2>
+    <p class="text-center">Help us personalize your training plan and dietary recommendations</p>
+    <p id="chosen" class="text-center small text-info"></p>
+    <p id="error" class="alert alert-danger d-none" role="alert"></p>
+    <form id="profile" class="row g-3">
+      {% for field in form %}{% if field.name != "sport" %}
+      <div class="{% if field.name == 'previous_injuries' %}col-12{% else %}col-md-6{% endif %}">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      </div>
+      {% endif %}{% endfor %}
+      <div class="col-6 d-grid"><button type="button" id="back" class="btn btn-secondary btn-lg">Back</button></div>
+      <div class="col-6 d-grid"><button class="btn btn-teal btn-lg">Start Analysis</button></div>
+    </form>
+  </section>
+
+  <section id="loading" class="view d-none text-center w-100 start-box">
+    <div class="spinner-border text-info mb-4 spinner" aria-hidden="true"></div>
+    <h2 class="fw-bold">AI Analysis in Progress</h2>
+    <p id="message" class="lead" role="status"></p>
+    <div class="progress"><div id="bar" class="progress-bar bg-info"></div></div>
+    <p class="small text-secondary mt-3">Longer videos take longer to analyze.</p>
+  </section>
+  <footer class="text-secondary small mt-4">&copy; {% now "Y" %} AthleteQ. All rights reserved.</footer>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/home.js' %}"></script>{% endblock %}

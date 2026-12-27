@@ -1,0 +1,128 @@
+{% extends "base.html" %}{% load static %}
+{% block content %}
+<div class="container-xxl py-4">
+  <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h1 class="fw-bold gradient-text m-0">Analysis Report</h1>
+    <div class="d-flex flex-wrap gap-2">
+      <input id="name" class="form-control w-auto" placeholder="Enter Name for Report" aria-label="Name for the report">
+      <button id="download" class="btn btn-secondary">Download Report</button>
+      <a class="btn btn-primary" href="{% url 'home' %}">Analyze Another</a>
+    </div>
+  </header>
+  <p class="text-center text-secondary small">Pause your video on a key frame to include it in the report.</p>
+
+  <div id="report" class="p-2">
+    <div id="print-header" class="d-none mb-4">
+      <h2>SkillLens+ Analysis Report</h2>
+      <p>Athlete: <span id="athlete">N/A</span><br>Sport: {{ item.profile.sport }}<br>Experience: {{ item.profile.experience|title }}<br>Date: {{ item.created_at|date:"F j, Y" }}</p>
+    </div>
+
+    <section class="panel p-4 mb-4">
+      <h2 class="h4 fw-bold">Analysis Summary: {{ item.profile.sport }}</h2>
+      <div class="row">
+        <div class="col-md-3">Experience: <strong>{{ item.profile.experience|title }}</strong></div>
+        <div class="col-md-3">Stamina: <strong>{{ item.profile.stamina|title }}</strong></div>
+        <div class="col-md-3">Movement errors: <strong>{{ item.errors|length }}</strong></div>
+        <div class="col-md-3">Compared with: <strong>Ref {{ item.reference_number }}</strong></div>
+      </div>
+      {% if item.errors %}<div class="alert alert-danger mt-3 mb-0"><strong>Movement errors detected</strong><ul class="mb-0">{% for e in item.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+      <p class="small text-secondary mt-3 mb-0">Joint angles are measured from your video with pose estimation and compared with the reference clip's range of angles. This is a training guide, not a medical assessment.{% if item.profile.sport != "Cricket" %} <span class="text-warning">The bundled reference clips all show cricket batting, so treat a {{ item.profile.sport }} score as a demo.</span>{% endif %}</p>
+    </section>
+
+    <section class="panel p-4 mb-4">
+      <h2 class="h6 text-secondary">Overall Performance Score</h2>
+      <p class="display-4 fw-bold text-success mb-2">{{ item.total_score }}<span class="fs-6 text-secondary"> out of 100</span></p>
+      <div class="progress mb-2"><div class="progress-bar bg-success" style="width:{{ item.total_score }}%"></div></div>
+      <span>{{ verdict }}</span>
+    </section>
+
+    <div class="row g-4">
+      <div class="col-lg-8 d-flex flex-column gap-4">
+        <div class="row g-4">
+          <div class="col-md-6"><div class="panel p-3 h-100">
+            <div class="d-flex justify-content-between mb-2">
+              <h2 class="h5 fw-bold">Your Performance</h2>
+              <button id="skeleton-toggle" class="btn btn-sm btn-teal rounded-pill" aria-pressed="true">Skeleton</button>
+            </div>
+            <div class="ratio ratio-16x9 bg-black rounded overflow-hidden">
+              <video id="mine" src="{% url 'user_video' item.pk %}" class="object-fit-contain" controls loop muted autoplay playsinline></video>
+              <canvas id="skeleton" class="skeleton"></canvas>
+            </div>
+            <p id="video-note" class="small text-warning d-none">This browser cannot play this video format. The analysis above is unaffected.</p>
+          </div></div>
+          <div class="col-md-6"><div class="panel p-3 h-100">
+            <h2 class="h5 fw-bold mb-3">Reference Clip (Demo)</h2>
+            <div class="ratio ratio-16x9 bg-black rounded overflow-hidden">
+              <video src="{% url 'reference_video' item.reference_number %}" class="object-fit-contain" controls loop muted autoplay playsinline></video>
+            </div>
+          </div></div>
+        </div>
+
+        <section class="panel p-4">
+          <h2 class="h5 fw-bold">AI Coaching Feedback</h2>
+          <ul class="mb-0">{% for tip in item.feedback %}<li class="mb-2">{{ tip }}</li>{% endfor %}</ul>
+        </section>
+
+        <div class="row g-4">
+          <div class="col-md-6"><section class="panel risk-{{ item.risk_level|lower }} p-4 h-100">
+            <h2 class="h5 fw-bold">AI Injury Risk Assessment</h2>
+            <p class="level fw-bold fs-4">{{ item.risk_level }} Risk</p>
+            <p>{{ item.risk_details }}</p>
+            <ul class="mb-0 small">{% for r in item.risks %}<li>{{ r }}</li>{% endfor %}</ul>
+          </section></div>
+          <div class="col-md-6"><section class="panel p-4 h-100">
+            <h2 class="h5 fw-bold">Joint-Specific Risk Analysis</h2>
+            {% for j in joints %}
+            <div class="d-flex justify-content-between"><span>{{ j.name }}</span><strong>{{ j.risk }}%</strong></div>
+            <div class="progress mb-3"><div class="progress-bar bg-{{ j.level }}" style="width:{{ j.risk }}%"></div></div>
+            {% endfor %}
+          </section></div>
+        </div>
+
+        <section class="panel p-4" data-html2canvas-ignore>
+          <h2 class="h5 fw-bold">Your Progress Over Time</h2>
+          <div class="chart"><canvas id="chart" aria-label="Total score over time"></canvas></div>
+          <p class="small text-secondary mb-0">July points are sample data.</p>
+        </section>
+
+        <section class="panel p-4">
+          <h2 class="h5 fw-bold mb-3">Personalized Training Plan</h2>
+          <div class="row">
+            <div class="col-md-6"><h3 class="h6 text-info">Weekly Schedule</h3><ul>{% for x in item.plan.schedule %}<li>{{ x }}</li>{% endfor %}</ul></div>
+            <div class="col-md-6"><h3 class="h6 text-warning">Dietary Advice</h3><ul>{% for x in item.plan.diet %}<li>{{ x }}</li>{% endfor %}</ul></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="col-lg-4 d-flex flex-column gap-4">
+        {% for title, d in donuts %}
+        <section class="panel p-4 text-center">
+          <h2 class="h5 fw-bold">{{ title }}</h2>
+          <svg class="donut" viewBox="0 0 160 160" role="img" aria-label="{{ d.score }} out of 100">
+            <circle cx="80" cy="80" r="56" stroke="#374151"/>
+            {% if d.score %}<circle cx="80" cy="80" r="56" stroke="{{ d.color }}" pathLength="100" stroke-dasharray="{{ d.score }} 100" stroke-linecap="round" transform="rotate(-90 80 80)"/>{% endif %}
+            <text x="80" y="88" fill="{{ d.color }}" class="score">{{ d.score }}</text>
+            <text x="80" y="108" fill="#9ca3af" class="small">out of 100</text>
+          </svg>
+        </section>
+        {% endfor %}
+        <section class="panel p-4">
+          <h2 class="h5 fw-bold mb-3">Score Breakdown</h2>
+          {% for j in joints %}
+          <div class="d-flex justify-content-between"><span>{{ j.name }}</span><strong style="color:{{ j.color }}">{{ j.score }}/{{ j.max }}</strong></div>
+          <div class="progress mb-3"><div class="progress-bar" style="width:{{ j.percent }}%;background:{{ j.color }}"></div></div>
+          {% endfor %}
+        </section>
+      </aside>
+    </div>
+  </div>
+</div>
+{{ progress|json_script:"progress" }}
+{{ item.pose_frames|json_script:"poses" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.js' %}"></script>
+<script src="{% static 'vendor/html2canvas.min.js' %}"></script>
+<script src="{% static 'vendor/jspdf.umd.min.js' %}"></script>
+<script src="{% static 'js/results.js' %}"></script>
+{% endblock %}
