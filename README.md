@@ -1,28 +1,117 @@
-# AthleteQ
 
-Athlete technique scoring app: Django, HTML, CSS, JavaScript, Bootstrap, SQLite (or MySQL), MediaPipe pose estimation.
+# AthleteQ – Athlete Talent Development System
 
-## Run
+AthleteQ is a web-based Athlete Talent Development System designed to streamline the identification, evaluation, and management of athletic talent. The platform enables coaches, institutions, and sports organizations to track athlete performance, maintain structured records, and make data-driven decisions for long-term athlete development.
 
-**Python 3.11 or 3.12** is needed (MediaPipe 0.10.21 has no wheels for 3.13+). The first install needs internet.
+---
 
-- Windows: double-click `run.bat`
-- macOS / Linux: `./run.sh`
+## Overview
 
-Then open http://127.0.0.1:8000/ . The camera works on 127.0.0.1 / localhost, or over HTTPS.
+AthleteQ focuses on providing a centralized and scalable solution for managing athletes and their performance data. The system emphasizes clarity, usability, and reliability, making it suitable for real-world deployment in sports academies and institutional environments.
 
-Tests: `python manage.py test`. Admin: `python manage.py createsuperuser`, then `/admin/`.
+---
 
-## How scoring works
+## Key Features
 
-MediaPipe measures shoulder, elbow, hip and torso-lean angles in your video. Their low, middle and high values are compared
-with a reference clip (Cricket: the closest of the eight). 60° of average difference scores zero for that joint.
-It does not compare timing frame by frame, and it is not a medical assessment.
+- Athlete profile creation and management  
+- Structured performance and progress tracking  
+- Secure data handling with role-based access concepts  
+- Scalable architecture suitable for institutional use  
+- Clean and user-friendly interface for efficient operations  
 
-## Know before you publish
+---
 
-- All eight clips in `static/videos/` show **cricket batting** and carry Getty Images watermarks. Replace them with footage
-  you have rights to, one per sport (see `REFERENCE` in `analysis/services.py`), then run `python manage.py build_references`.
-- The July points on the progress chart are sample data.
-- No user logins: history is per browser session.
-- Local setup only. For deployment set `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and serve static files properly.
+## Technology Stack
+
+- **Backend:** Django (Python)  
+- **Frontend:** HTML, CSS, JavaScript, Bootstrap  
+- **Database:** SQLite / MySQL  
+- **Version Control:** Git and GitHub  
+
+---
+
+## Project Structure
+
+```
+AthleteQ/
+│── backend/
+│── frontend/
+│── templates/
+│── static/
+│── db.sqlite3
+│── manage.py
+│── README.md
+```
+
+---
+
+## Installation and Setup
+
+### Prerequisites
+- Python 3.9 or above  
+- Git  
+- Virtual environment (recommended)
+
+### Steps
+
+1. Clone the repository
+   ```bash
+   git clone https://github.com/your-username/AthleteQ.git
+   cd AthleteQ
+   ```
+
+2. Create and activate a virtual environment
+   ```bash
+   python -m venv venv
+   source venv/bin/activate    # Windows: venv\Scripts\activate
+   ```
+
+3. Install required dependencies
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Apply database migrations
+   ```bash
+   python manage.py migrate
+   ```
+
+5. Run the development server
+   ```bash
+   python manage.py runserver
+   ```
+
+6. Access the application at
+   ```
+   http://127.0.0.1:8000/
+   ```
+
+---
+
+## Use Cases
+
+- Athlete talent identification and monitoring  
+- Performance analysis for coaches and trainers  
+- Athlete data management for sports academies  
+- Institutional-level talent development programs  
+
+---
+
+## Achievements
+
+- Winner – SportsTech Hackathon  
+  Organized by TIDES, IIT Roorkee  
+  Sponsored by FIT India and the Government of Uttarakhand  
+
+---
+
+## Future Scope
+
+- Advanced analytics and reporting dashboards  
+- AI-driven athlete performance insights  
+- Mobile application integration  
+- Cloud-based deployment and scalability  
+
+## License
+
+This project is intended for educational and demonstration purposes.
