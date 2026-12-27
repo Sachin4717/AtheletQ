@@ -1,7 +1,9 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState } from 'react';
+import type { Sport } from '../types';
 
 interface HomePageProps {
-  onVideoSelect: (file: File) => void;
+  onVideoSelect: (file: File, sport: Sport) => void;
+  onRecordClick: (sport: Sport) => void;
 }
 
 const CameraIcon = () => (
@@ -16,10 +18,12 @@ const UploadIcon = () => (
     </svg>
 );
 
+const sports: Sport[] = ['Basketball', 'Soccer', 'Tennis', 'Baseball', 'Volleyball', 'Swimming', 'Running', 'Cycling', 'Cricket'];
 
-export const HomePage: React.FC<HomePageProps> = ({ onVideoSelect }) => {
+
+export const HomePage: React.FC<HomePageProps> = ({ onVideoSelect, onRecordClick }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isRecording, setIsRecording] = useState(false);
+  const [selectedSport, setSelectedSport] = useState<Sport>('Basketball');
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
@@ -28,21 +32,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onVideoSelect }) => {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      onVideoSelect(file);
+      onVideoSelect(file, selectedSport);
     }
   };
 
-  const handleRecordClick = useCallback(() => {
-    setIsRecording(true);
-    // Simulate a 5-second recording
-    setTimeout(() => {
-      // Create a dummy video file to proceed
-      const blob = new Blob([''], { type: 'video/mp4' });
-      const dummyFile = new File([blob], 'recording.mp4', { type: 'video/mp4' });
-      onVideoSelect(dummyFile);
-      setIsRecording(false);
-    }, 5000);
-  }, [onVideoSelect]);
+  const handleRecordClick = () => {
+    onRecordClick(selectedSport);
+  };
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-gradient-to-b from-gray-900 to-gray-800">
@@ -57,6 +53,23 @@ export const HomePage: React.FC<HomePageProps> = ({ onVideoSelect }) => {
 
         <div className="w-full max-w-md p-8 bg-gray-800/50 rounded-2xl shadow-2xl backdrop-blur-sm border border-gray-700">
             <h2 className="text-2xl font-bold text-center text-white mb-6">Get Started</h2>
+            
+            {/* Sport Selection */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-300 mb-2 text-center">
+                Select Your Sport
+              </label>
+              <select
+                value={selectedSport}
+                onChange={(e) => setSelectedSport(e.target.value as Sport)}
+                className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-teal-400 focus:border-teal-400 focus:outline-none text-center text-lg"
+              >
+                {sports.map(sport => (
+                  <option key={sport} value={sport}>{sport}</option>
+                ))}
+              </select>
+            </div>
+
             <div className="flex flex-col space-y-4">
                 <button
                     onClick={handleUploadClick}
@@ -74,13 +87,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onVideoSelect }) => {
                 />
                 <button
                     onClick={handleRecordClick}
-                    disabled={isRecording}
-                    className="flex items-center justify-center w-full px-6 py-4 text-lg font-semibold text-white bg-teal-500 rounded-lg hover:bg-teal-600 transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-teal-500 focus:ring-opacity-50 disabled:bg-teal-800 disabled:cursor-not-allowed"
+                    className="flex items-center justify-center w-full px-6 py-4 text-lg font-semibold text-white bg-teal-500 rounded-lg hover:bg-teal-600 transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-teal-500 focus:ring-opacity-50"
                 >
                     <CameraIcon />
-                    {isRecording ? 'Recording...' : 'Record with Webcam'}
+                    Record with Webcam
                 </button>
-                {isRecording && <p className="text-center text-sm text-teal-300 animate-pulse">Recording for 5 seconds...</p>}
             </div>
         </div>
         <footer className="absolute bottom-4 text-gray-500 text-sm">

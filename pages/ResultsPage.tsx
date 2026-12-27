@@ -1,12 +1,14 @@
 import React from 'react';
-import type { AnalysisResult, ProgressData } from '../types';
+import type { AnalysisResult, ProgressData, UserFitnessData } from '../types';
 import { ScoreDonut } from '../components/ScoreDonut';
 import { ScoreBreakdown } from '../components/ScoreBreakdown';
 import { FeedbackPanel } from '../components/FeedbackPanel';
 import { ProgressChart } from '../components/ProgressChart';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { InjuryRiskPanel } from '../components/InjuryRiskPanel';
+import { RiskBarChart } from '../components/RiskBarChart';
 import { TrainingPlanPanel } from '../components/TrainingPlanPanel';
+import { ComparisonIndicator } from '../components/ComparisonIndicator';
 
 // Declare jsPDF and html2canvas from global scope
 declare const jspdf: any;
@@ -16,6 +18,7 @@ interface ResultsPageProps {
   result: AnalysisResult;
   progressData: ProgressData[];
   userVideoUrl: string;
+  userFitnessData: UserFitnessData;
   onStartOver: () => void;
 }
 
@@ -23,10 +26,29 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
   result,
   progressData,
   userVideoUrl,
+  userFitnessData,
   onStartOver,
 }) => {
   const [userName, setUserName] = React.useState('');
   const [isGeneratingReport, setIsGeneratingReport] = React.useState(false);
+
+  // Debug logging
+  React.useEffect(() => {
+    console.log('ResultsPage rendered with:');
+    console.log('- User video URL:', userVideoUrl);
+    console.log('- User video URL type:', typeof userVideoUrl);
+    console.log('- User video URL length:', userVideoUrl?.length);
+    console.log('- Reference video:', result.selectedReferenceVideo);
+    console.log('- Sport:', userFitnessData.sport);
+    
+    // Test if blob URL is still valid
+    if (userVideoUrl && userVideoUrl.startsWith('blob:')) {
+      console.log('Blob URL detected, attempting to validate...');
+      fetch(userVideoUrl)
+        .then(response => console.log('Blob URL is valid, size:', response.headers.get('content-length')))
+        .catch(error => console.error('Blob URL is INVALID:', error));
+    }
+  }, [userVideoUrl, result.selectedReferenceVideo, userFitnessData.sport]);
 
   const handleDownloadReport = async () => {
     setIsGeneratingReport(true);
@@ -149,6 +171,12 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             <strong>Athlete:</strong> {userName || 'N/A'}
           </p>
           <p className="text-lg text-white">
+            <strong>Sport:</strong> {userFitnessData.sport}
+          </p>
+          <p className="text-lg text-white">
+            <strong>Experience Level:</strong> {userFitnessData.sportExperience}
+          </p>
+          <p className="text-lg text-white">
             <strong>Date:</strong>{' '}
             {new Date().toLocaleDateString('en-US', {
               year: 'numeric',
@@ -159,28 +187,109 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           <hr className="my-4 border-gray-600" />
         </div>
 
+        {/* AI Comparison Indicator - Shows analysis is based on actual comparison */}
+        <ComparisonIndicator 
+          sport={userFitnessData.sport} 
+          totalScore={result.totalScore}
+          detectedErrors={result.detectedMovementErrors.length}
+        />
+
+        {/* Sport and Movement Analysis Info */}
+        <div className="bg-gradient-to-r from-teal-500/10 to-blue-500/10 border border-teal-500/30 rounded-2xl p-6 mb-8">
+          <h2 className="text-2xl font-bold mb-3">
+            Analysis Summary: {userFitnessData.sport}
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div>
+              <span className="text-gray-400">Experience:</span>{' '}
+              <span className="text-white font-semibold capitalize">{userFitnessData.sportExperience}</span>
+            </div>
+            <div>
+              <span className="text-gray-400">Stamina Level:</span>{' '}
+              <span className="text-white font-semibold capitalize">{userFitnessData.stamina}</span>
+            </div>
+            <div>
+              <span className="text-gray-400">Movement Errors Detected:</span>{' '}
+              <span className="text-white font-semibold">{result.detectedMovementErrors.length}</span>
+            </div>
+          </div>
+          
+          {result.detectedMovementErrors.length > 0 && (
+            <div className="mt-4 p-4 bg-red-900/20 border border-red-500/30 rounded-lg">
+              <h3 className="text-sm font-semibold text-red-300 mb-2">⚠️ Movement Errors Detected:</h3>
+              <ul className="space-y-1">
+                {result.detectedMovementErrors.map((error, index) => (
+                  <li key={index} className="text-sm text-red-200">• {error}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Performance Score Header - Large and Prominent */}
+        <div className="bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-2 border-green-500/50 rounded-2xl p-8 mb-8">
+          <h2 className="text-gray-400 text-lg mb-3">Overall Performance Score</h2>
+          <div className="flex items-end gap-6">
+            <div>
+              <div className="text-6xl font-bold text-green-400">{result.totalScore.toFixed(1)}</div>
+              <div className="text-gray-400 text-sm mt-1">out of 100</div>
+            </div>
+            <div className="flex-1">
+              <div className="w-full bg-gray-700 rounded-full h-3 mb-2">
+                <div 
+                  className="bg-gradient-to-r from-green-400 to-emerald-500 h-3 rounded-full" 
+                  style={{ width: `${Math.min(result.totalScore, 100)}%` }}
+                />
+              </div>
+              <p className="text-gray-400 text-sm">
+                {result.totalScore >= 80 ? '🌟 Excellent Performance!' : 
+                 result.totalScore >= 60 ? '👍 Good Performance' : 
+                 result.totalScore >= 40 ? '⚙️ Needs Improvement' : '💪 Keep Training'}
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 print-grid">
           {/* ---------- Left Column (Videos + Feedback + Progress) ---------- */}
           <div className="lg:col-span-2 space-y-8 print-col-span-2">
-            {/* Your video + reference videos */}
+            {/* Your video + reference video */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* User video wrapped in array for consistency */}
-              <VideoPlayer title="Your Performance" videoUrls={[userVideoUrl]} showSkeleton={true} />
+              {/* User video - with skeleton overlay */}
+              <div>
+                <VideoPlayer title="Your Performance" videoUrls={userVideoUrl ? [userVideoUrl] : []} showSkeleton={true} />
+                {!userVideoUrl && (
+                  <p className="text-xs text-red-400 mt-2">⚠️ Video URL missing. Please try uploading/recording again.</p>
+                )}
+              </div>
 
-              {/* Multiple local reference videos */}
-              <VideoPlayer title="Reference Pose" videoUrls={result.referenceVideoUrls} />
+              {/* Reference video - No skeleton overlay */}
+              <div>
+                <VideoPlayer 
+                  title={`${userFitnessData.sport} Reference (Demo)`} 
+                  videoUrls={[result.selectedReferenceVideo]} 
+                  showSkeleton={false}
+                  autoPlay={true}
+                />
+                <p className="text-xs text-gray-500 mt-2 italic">
+                  * Demo reference video. In production, sport-specific reference videos will be used for comparison.
+                </p>
+              </div>
             </div>
 
-            {/* Feedback */}
+            {/* AI-Generated Feedback */}
             <FeedbackPanel feedback={result.feedback} />
 
-            {/* Injury risk + Progress */}
+            {/* AI Injury Risk Analysis with Bar Chart */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print-page-break">
               <InjuryRiskPanel injuryRisk={result.injuryRisk} />
-              <div className="bg-gray-800/50 p-6 rounded-2xl border border-gray-700 no-print">
-                <h2 className="text-xl font-bold mb-4">Your Progress</h2>
-                <ProgressChart data={progressData} />
-              </div>
+              <RiskBarChart injuryRisk={result.injuryRisk} jointScores={result.jointScores} />
+            </div>
+
+            {/* Progress Chart */}
+            <div className="bg-gray-800/50 p-6 rounded-2xl border border-gray-700 no-print">
+              <h2 className="text-xl font-bold mb-4">Your Progress Over Time</h2>
+              <ProgressChart data={progressData} />
             </div>
 
             {/* Training plan */}

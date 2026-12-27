@@ -36,14 +36,28 @@ export const InjuryRiskPanel: React.FC<InjuryRiskPanelProps> = ({ injuryRisk }) 
     <div className={`p-6 rounded-2xl border ${currentStyle.bg} ${currentStyle.border}`}>
         <h2 className="text-xl font-bold mb-4 flex items-center">
             <WarningIcon />
-            Injury Risk Assessment
+            AI Injury Risk Assessment
         </h2>
         <div className="flex items-center mb-4">
-            <span className={`text-lg font-bold ${currentStyle.text}`}>{injuryRisk.level} Risk</span>
+            <span className={`text-2xl font-bold ${currentStyle.text}`}>{injuryRisk.level} Risk</span>
         </div>
-      <p className="text-gray-300">
-        {injuryRisk.details}
-      </p>
+        <p className="text-gray-300 mb-4">
+            {injuryRisk.details}
+        </p>
+        
+        {injuryRisk.risks && injuryRisk.risks.length > 0 && (
+            <div className="mt-4">
+                <h3 className="text-sm font-semibold text-gray-400 mb-2">Detected Risks:</h3>
+                <ul className="space-y-2">
+                    {injuryRisk.risks.map((risk, index) => (
+                        <li key={index} className="flex items-start text-sm text-gray-300">
+                            <span className={`mr-2 ${currentStyle.text}`}>•</span>
+                            <span>{risk}</span>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        )}
     </div>
   );
 };
